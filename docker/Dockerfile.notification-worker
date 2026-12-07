@@ -13,15 +13,26 @@ RUN dotnet publish server/notification-service/src/Notifications.Worker/Notifica
     --no-restore \
     --output /app/publish
 
-# Stage 2: Runtime
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+# Publish the healthcheck helper
+RUN dotnet publish server/notification-service/healthcheck/NotificationWorker.HealthCheck.csproj \
+    --configuration Release \
+    --output /app/healthcheck
+
+# Stage 2: Minimal runtime image
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra AS runtime
 
 WORKDIR /app
 
 COPY --from=build /app/publish .
+COPY --from=build /app/healthcheck ./healthcheck/
 
 ENV ASPNETCORE_URLS=http://+:5007
 
 EXPOSE 5007
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["dotnet", "/app/healthcheck/NotificationWorker.HealthCheck.dll"]
+
+USER $APP_UID
 
 ENTRYPOINT ["dotnet", "Notifications.Worker.dll"]

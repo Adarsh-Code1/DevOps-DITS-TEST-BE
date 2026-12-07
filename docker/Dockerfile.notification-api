@@ -5,25 +5,34 @@ WORKDIR /src
 
 COPY server/ ./server/
 
-# Restore Notifications API dependencies
 RUN dotnet restore server/notification-service/src/Notifications.Api/Notifications.Api.csproj \
     --configfile server/notification-service/nuget.config
 
-# Publish Notifications API
 RUN dotnet publish server/notification-service/src/Notifications.Api/Notifications.Api.csproj \
     --configuration Release \
     --no-restore \
     --output /app/publish
 
-# Stage 2: Runtime
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+# Publish the health-check helper
+RUN dotnet publish server/notification-service/healthcheck/Notification.HealthCheck.csproj \
+    --configuration Release \
+    --output /app/healthcheck
+
+# Stage 2: Minimal runtime image
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra AS runtime
 
 WORKDIR /app
 
 COPY --from=build /app/publish .
+COPY --from=build /app/healthcheck ./healthcheck/
 
 ENV ASPNETCORE_URLS=http://+:5005
 
 EXPOSE 5005
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["dotnet", "/app/healthcheck/Notification.HealthCheck.dll"]
+
+USER $APP_UID
 
 ENTRYPOINT ["dotnet", "Notifications.Api.dll"]

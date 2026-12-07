@@ -3,28 +3,36 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 
 WORKDIR /src
 
-# Copy backend source code and internal BuildingBlocks packages
 COPY server/ ./server/
 
-# Restore Inventory API dependencies
 RUN dotnet restore server/inventory-service/src/Inventory.Api/Inventory.Api.csproj \
     --configfile server/inventory-service/nuget.config
 
-# Publish Inventory API
 RUN dotnet publish server/inventory-service/src/Inventory.Api/Inventory.Api.csproj \
     --configuration Release \
     --no-restore \
     --output /app/publish
 
-# Stage 2: Runtime
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+# Publish the health-check helper
+RUN dotnet publish server/inventory-service/healthcheck/Inventory.HealthCheck.csproj \
+    --configuration Release \
+    --output /app/healthcheck
+
+# Stage 2: Minimal runtime image
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra AS runtime
 
 WORKDIR /app
 
 COPY --from=build /app/publish .
+COPY --from=build /app/healthcheck ./healthcheck/
 
 ENV ASPNETCORE_URLS=http://+:5003
 
 EXPOSE 5003
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["dotnet", "/app/healthcheck/Inventory.HealthCheck.dll"]
+
+USER $APP_UID
 
 ENTRYPOINT ["dotnet", "Inventory.Api.dll"]
