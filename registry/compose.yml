@@ -1,0 +1,29 @@
+# D-4: private registry:2 with basic auth over TLS (mkcert certificate).
+name: local-registry
+services:
+  registry:
+    image: registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
+    container_name: registry
+    ports:
+      - "5443:5000"
+    environment:
+      REGISTRY_HTTP_ADDR: 0.0.0.0:5000
+      REGISTRY_HTTP_TLS_CERTIFICATE: /certs/registry.pem
+      REGISTRY_HTTP_TLS_KEY: /certs/registry-key.pem
+      REGISTRY_AUTH: htpasswd
+      REGISTRY_AUTH_HTPASSWD_REALM: DevOps Test Store Registry
+      REGISTRY_AUTH_HTPASSWD_PATH: /auth/htpasswd
+    volumes:
+      - ./certs:/certs:ro
+      - ./auth:/auth:ro
+      - registry-data:/var/lib/registry
+    networks: [registry-net]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+networks:
+  registry-net:
+    name: registry-net
+volumes:
+  registry-data:

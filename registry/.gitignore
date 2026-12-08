@@ -1,0 +1,4 @@
+certs/
+auth/
+.env
+*.tar
