@@ -1,5 +1,5 @@
 # Stage 1: Build and publish the Catalog API
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:cf3f65c82e25016f002204a1940137934f5a368b4fa7084b6b744b08a4832eff AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:cf3f65c82e25016f002204a1940137934f5a368b4fa7084b6b744b08a4832eff AS build
 
 WORKDIR /src
 
@@ -10,12 +10,14 @@ RUN dotnet restore server/catalog-service/src/Catalog.Api/Catalog.Api.csproj \
 
 RUN dotnet publish server/catalog-service/src/Catalog.Api/Catalog.Api.csproj \
     --configuration Release \
+    -p:UseAppHost=false \
     --no-restore \
     --output /app/publish
 
 # Publish the health-check helper
 RUN dotnet publish server/catalog-service/healthcheck/Catalog.HealthCheck.csproj \
     --configuration Release \
+    -p:UseAppHost=false \
     --output /app/healthcheck
 
 # Stage 2: Minimal runtime image
