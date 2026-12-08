@@ -1,0 +1,12 @@
+# Keep the build context small: only server/ is copied into images.
+.git
+.github
+.vs
+.vscode
+.idea
+**/bin/
+**/obj/
+**/TestResults/
+*.md
+deployment/
+docs/

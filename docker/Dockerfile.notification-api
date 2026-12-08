@@ -19,7 +19,7 @@ RUN dotnet publish server/notification-service/healthcheck/Notification.HealthCh
     --output /app/healthcheck
 
 # Stage 2: Minimal runtime image
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled AS runtime
 
 WORKDIR /app
 
