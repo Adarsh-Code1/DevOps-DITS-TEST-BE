@@ -4,6 +4,8 @@ services:
   registry:
     image: registry:2.8.3@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
     container_name: registry
+    # Non-root: runs as the user who owns the 600 secret files (set by setup.sh)
+    user: "${REGISTRY_UID:?run ./setup.sh first}:${REGISTRY_GID:?run ./setup.sh first}"
     ports:
       - "5443:5000"
     environment:
@@ -14,9 +16,10 @@ services:
       REGISTRY_AUTH_HTPASSWD_REALM: DevOps Test Store Registry
       REGISTRY_AUTH_HTPASSWD_PATH: /auth/htpasswd
     volumes:
-      - ./certs:/certs:ro
-      - ./auth:/auth:ro
-      - registry-data:/var/lib/registry
+      # Secrets live on the Linux filesystem (chmod works there; on /mnt/c it does not).
+      - ${REGISTRY_SECRETS_DIR:?run ./setup.sh first}/certs:/certs:ro
+      - ${REGISTRY_SECRETS_DIR:?run ./setup.sh first}/auth:/auth:ro
+      - ${REGISTRY_DATA_DIR:?run ./setup.sh first}:/var/lib/registry
     networks: [registry-net]
     restart: unless-stopped
     read_only: true
@@ -25,5 +28,3 @@ services:
 networks:
   registry-net:
     name: registry-net
-volumes:
-  registry-data:
